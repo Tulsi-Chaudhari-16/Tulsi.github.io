@@ -718,25 +718,24 @@ addEventListener('keydown', e => { if (e.key === 'Escape') closeStory(); });
   const COUNT = 60;
   const frames = Array.from({ length: COUNT }, (_, i) => {
     const img = new Image();
-    img.onload = () => render(cur);
+    img.onload = () => { shown = -1; render(cur); };
     img.src = `assets/frames/f${String(i).padStart(4, '0')}.webp`;
     return img;
   });
   const ready = i => frames[i].complete && frames[i].naturalWidth;
-  let target = 0, cur = 0, raf = 0, atStart = true;
+  let target = 0, cur = 0, raf = 0, atStart = true, shown = -1;
   /* draw the camera at progress p, cross-fading the two nearest frames so motion is continuous */
   function render(p) {
     const f = Math.min(1, p / 0.82) * (COUNT - 1);
-    let a = Math.floor(f), b = Math.min(COUNT - 1, a + 1), t = f - a;
-    while (a > 0 && !ready(a)) { a--; t = 1; }
-    if (!ready(a)) return;
-    ctx.globalAlpha = 1; ctx.drawImage(frames[a], 0, 0, canvas.width, canvas.height);
-    if (b !== a && t > .01 && ready(b)) { ctx.globalAlpha = t; ctx.drawImage(frames[b], 0, 0, canvas.width, canvas.height); ctx.globalAlpha = 1; }
+    let a = Math.round(f);
+    while (a > 0 && !ready(a)) a--;
+    if (!ready(a) || a === shown) { veil.style.opacity = Math.min(1, Math.max(0, (p - 0.74) / 0.14)); return; }
+    ctx.drawImage(frames[a], 0, 0, canvas.width, canvas.height); shown = a;
     veil.style.opacity = Math.min(1, Math.max(0, (p - 0.74) / 0.14));
   }
   /* eased follow: the picture glides toward the scroll position instead of snapping */
   function tick() {
-    cur += (target - cur) * .12;
+    cur += (target - cur) * .085;
     if (Math.abs(target - cur) < .0004) cur = target;
     render(cur);
     canvas.style.visibility = (atStart && cur < .01) ? 'hidden' : 'visible';
